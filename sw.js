@@ -1,4 +1,4 @@
-const CACHE = "uchet-deneg-v1";
+const CACHE = "uchet-deneg-v3";
 const ASSETS = [
   "./",
   "./index.html",

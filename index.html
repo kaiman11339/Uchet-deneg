@@ -25,11 +25,11 @@
   <body>
     <div class="page">
       <header class="top">
-        <h1>Учёт денег</h1>
-        <p class="lede">
-          Доходы и расходы по месяцам, чистый доход DoorDash и копия в CSV.
-          Данные остаются на этом телефоне, без входа в аккаунт.
-        </p>
+        <h1>Финансовая грамотность начинается здесь</h1>
+        <figure class="daily-quote">
+          <blockquote id="daily-quote"></blockquote>
+          <figcaption id="daily-quote-author"></figcaption>
+        </figure>
       </header>
 
       <div id="safari-hint" class="banner" hidden>
@@ -48,6 +48,29 @@
           экран Домой.
         </p>
       </div>
+
+      <section class="card" aria-labelledby="overall-heading">
+        <h2 id="overall-heading">Общий баланс</h2>
+        <div id="overall-balance" class="overall-value">$0.00</div>
+        <p id="overall-hint" class="hint">Все доходы минус все расходы.</p>
+        <label class="field">
+          <span>Начальный остаток</span>
+          <input
+            id="starting-balance"
+            type="text"
+            inputmode="decimal"
+            placeholder="0.00"
+            autocomplete="off"
+          />
+        </label>
+        <p class="hint">
+          Необязательно. Деньги до начала учёта — входят в общий баланс и в файл CSV.
+        </p>
+        <div class="row">
+          <button type="button" id="starting-save" class="btn">Сохранить</button>
+        </div>
+        <p id="starting-error" class="error" hidden></p>
+      </section>
 
       <section class="card" aria-labelledby="form-heading">
         <h2 id="form-heading">Новая запись</h2>
@@ -130,11 +153,42 @@
             <div class="metric-label">Баланс</div>
           </div>
           <div class="metric">
-            <div id="doordash-total" class="metric-value">$0.00</div>
-            <div class="metric-label">Чистый DoorDash</div>
-            <div class="metric-detail">доход DoorDash минус бензин и машина</div>
+            <div id="side-income-total" class="metric-value">$0.00</div>
+            <div class="metric-label">Чистый доход с подработки</div>
+            <div class="metric-detail">Подработка − Бензин − Машина</div>
           </div>
         </div>
+      </section>
+
+      <section class="card" id="analysis-section" aria-labelledby="analysis-heading">
+        <h2 id="analysis-heading">Анализ</h2>
+        <p id="analysis-month" class="hint"></p>
+        <div id="analysis-insights"></div>
+        <div id="analysis-stats"></div>
+        <h3 class="subhead">Лимиты</h3>
+        <div id="budget-list"></div>
+        <p id="budget-empty" class="hint">
+          Лимиты не заданы. Можно указать сумму на категорию в месяц.
+        </p>
+        <label class="field">
+          <span>Категория</span>
+          <select id="budget-category"></select>
+        </label>
+        <label class="field">
+          <span>Лимит на месяц, $</span>
+          <input
+            id="budget-amount"
+            type="text"
+            inputmode="decimal"
+            placeholder="0.00"
+            autocomplete="off"
+          />
+        </label>
+        <p class="hint">Пустое поле снимает лимит с выбранной категории.</p>
+        <div class="row">
+          <button type="button" id="budget-save" class="btn">Сохранить лимит</button>
+        </div>
+        <p id="budget-error" class="error" hidden></p>
       </section>
 
       <section id="breakdown-section" class="card" hidden>
@@ -161,7 +215,8 @@
         <h2 id="backup-heading">Резервная копия</h2>
         <p>
           Данные хранятся только на этом телефоне, в Safari. Скачайте CSV, если
-          меняете телефон или хотите открыть файл в Numbers или Excel.
+          меняете телефон или хотите открыть файл в Numbers или Excel. В файле
+          будут записи, начальный остаток и лимиты.
         </p>
         <div class="row">
           <button type="button" id="export-btn" class="btn btn-primary">Скачать CSV</button>
