@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#F6F5F2" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#111111" media="(prefers-color-scheme: dark)" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Учёт денег" />
+    <meta
+      name="description"
+      content="Учёт доходов и расходов. Данные хранятся на этом телефоне."
+    />
+    <title>Учёт денег</title>
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
+    <link rel="apple-touch-icon" href="icons/icon-180.png" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="page">
+      <header class="top">
+        <h1>Учёт денег</h1>
+        <p class="lede">
+          Доходы и расходы по месяцам, чистый доход DoorDash и копия в CSV.
+          Данные остаются на этом телефоне, без входа в аккаунт.
+        </p>
+      </header>
+
+      <div id="safari-hint" class="banner" hidden>
+        <p>
+          Чтобы сохранить записи и добавить значок на экран Домой, откройте
+          эту страницу в Safari. Затем нажмите «Поделиться» и выберите
+          «На экран „Домой“».
+        </p>
+      </div>
+
+      <div id="persist-warning" class="banner banner-warn" hidden>
+        <p>
+          Этот браузер не даёт сохранить записи на устройстве. Они пропадут,
+          если закрыть страницу. Нажмите «Скачать CSV» после каждой новой
+          записи. Надёжнее открыть эту страницу в Safari и добавить её на
+          экран Домой.
+        </p>
+      </div>
+
+      <section class="card" aria-labelledby="form-heading">
+        <h2 id="form-heading">Новая запись</h2>
+        <div class="seg" role="tablist" aria-label="Тип записи">
+          <button type="button" id="type-expense" class="seg-btn on" aria-pressed="true">
+            Расход
+          </button>
+          <button type="button" id="type-income" class="seg-btn" aria-pressed="false">
+            Доход
+          </button>
+        </div>
+
+        <label class="field">
+          <span>Сумма, $</span>
+          <input id="amount" type="text" inputmode="decimal" placeholder="0.00" autocomplete="off" />
+        </label>
+
+        <div class="field">
+          <span>Категория</span>
+          <div id="categories" class="chips"></div>
+        </div>
+
+        <button type="button" id="add-category-btn" class="btn">Своя категория</button>
+        <div id="custom-category-row" hidden>
+          <label class="field">
+            <span>Своя категория</span>
+            <input id="custom-category" type="text" maxlength="30" placeholder="Название" />
+          </label>
+          <div class="row">
+            <button type="button" id="custom-category-add" class="btn btn-primary">
+              Добавить категорию
+            </button>
+            <button type="button" id="custom-category-cancel" class="btn">Отмена</button>
+          </div>
+        </div>
+
+        <label class="field">
+          <span>Заметка</span>
+          <input id="note" type="text" maxlength="200" placeholder="Необязательно" />
+        </label>
+
+        <label class="field">
+          <span>Дата</span>
+          <input id="date" type="date" />
+        </label>
+
+        <p id="form-error" class="error" hidden></p>
+
+        <div class="row">
+          <button type="button" id="submit" class="btn btn-primary">Добавить</button>
+          <button type="button" id="cancel-edit" class="btn" hidden>Отмена</button>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="month-heading">
+        <h2 id="month-heading">Итоги месяца</h2>
+        <div class="month-nav">
+          <button type="button" id="month-prev" class="icon-btn" aria-label="Предыдущий месяц">
+            ‹
+          </button>
+          <div id="month-label" class="month-label"></div>
+          <button type="button" id="month-next" class="icon-btn" aria-label="Следующий месяц">
+            ›
+          </button>
+        </div>
+
+        <p id="empty-month" class="empty" hidden></p>
+
+        <div id="totals" class="totals" hidden>
+          <div class="metric">
+            <div id="income-total" class="metric-value income">$0.00</div>
+            <div class="metric-label">Доходы</div>
+          </div>
+          <div class="metric">
+            <div id="expense-total" class="metric-value expense">$0.00</div>
+            <div class="metric-label">Расходы</div>
+          </div>
+          <div class="metric">
+            <div id="balance-total" class="metric-value">$0.00</div>
+            <div class="metric-label">Баланс</div>
+          </div>
+          <div class="metric">
+            <div id="doordash-total" class="metric-value">$0.00</div>
+            <div class="metric-label">Чистый DoorDash</div>
+            <div class="metric-detail">доход DoorDash минус бензин и машина</div>
+          </div>
+        </div>
+      </section>
+
+      <section id="breakdown-section" class="card" hidden>
+        <h2>Расходы по категориям</h2>
+        <div id="breakdown"></div>
+      </section>
+
+      <section id="savings-section" class="card" hidden>
+        <h2>Накопления</h2>
+        <p id="savings-status" class="savings-status"></p>
+        <div class="track" aria-hidden="true">
+          <div id="savings-fill" class="fill"></div>
+          <div class="goal-mark"></div>
+        </div>
+        <p class="hint">Цель — откладывать 10% дохода за месяц. Черта на полосе — эта цель.</p>
+      </section>
+
+      <section id="tx-section" class="card" hidden>
+        <h2>Операции</h2>
+        <div id="tx-list"></div>
+      </section>
+
+      <section class="card" aria-labelledby="backup-heading">
+        <h2 id="backup-heading">Резервная копия</h2>
+        <p>
+          Данные хранятся только на этом телефоне, в Safari. Скачайте CSV, если
+          меняете телефон или хотите открыть файл в Numbers или Excel.
+        </p>
+        <div class="row">
+          <button type="button" id="export-btn" class="btn btn-primary">Скачать CSV</button>
+          <button type="button" id="import-btn" class="btn">Загрузить CSV</button>
+        </div>
+        <input id="import-file" type="file" accept=".csv,text/csv,text/plain" hidden />
+        <p id="backup-note" class="hint" hidden></p>
+        <textarea id="csv-fallback" class="csv-box" readonly hidden></textarea>
+      </section>
+    </div>
+    <script src="app.js" defer></script>
+  </body>
+</html>
