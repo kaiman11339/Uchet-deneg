@@ -1,0 +1,420 @@
+:root {
+  --bg: #f6f5f2;
+  --bg-card: #ffffff;
+  --text: #161616;
+  --text-2: rgba(22, 22, 22, 0.62);
+  --text-3: rgba(22, 22, 22, 0.42);
+  --border: rgba(22, 22, 22, 0.12);
+  --fill: rgba(22, 22, 22, 0.07);
+  --ink: #161616;
+  --on-ink: #f6f5f2;
+  --income: #187a4b;
+  --expense: #c0352b;
+  --income-bg: rgba(24, 122, 75, 0.12);
+  --expense-bg: rgba(192, 53, 43, 0.12);
+  --warn-bg: #f3ead2;
+  --warn-text: #6a4b12;
+  --radius: 12px;
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111111;
+    --bg-card: #1c1c1c;
+    --text: #f4f4f2;
+    --text-2: rgba(244, 244, 242, 0.62);
+    --text-3: rgba(244, 244, 242, 0.42);
+    --border: rgba(244, 244, 242, 0.14);
+    --fill: rgba(244, 244, 242, 0.1);
+    --ink: #f4f4f2;
+    --on-ink: #111111;
+    --income: #3dcc80;
+    --expense: #ff6b61;
+    --income-bg: rgba(61, 204, 128, 0.16);
+    --expense-bg: rgba(255, 107, 97, 0.16);
+    --warn-bg: #3a3118;
+    --warn-text: #f0d48a;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 16px;
+  line-height: 1.45;
+  -webkit-text-size-adjust: 100%;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+.page {
+  width: 100%;
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: calc(20px + var(--safe-t)) 16px calc(40px + var(--safe-b));
+}
+
+.top h1 {
+  margin: 0 0 8px;
+  font-size: 1.75rem;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.lede {
+  margin: 0 0 20px;
+  color: var(--text-2);
+  font-size: 0.95rem;
+}
+
+.banner,
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 14px;
+}
+
+.banner p,
+.card > p {
+  margin: 0;
+}
+
+.banner {
+  color: var(--text);
+}
+
+.banner-warn {
+  background: var(--warn-bg);
+  border-color: transparent;
+  color: var(--warn-text);
+}
+
+.card h2 {
+  margin: 0 0 14px;
+  font-size: 1.15rem;
+  line-height: 1.3;
+}
+
+.seg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.seg-btn,
+.btn,
+.icon-btn,
+.chip {
+  min-height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--fill);
+  color: var(--text);
+  padding: 8px 16px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.seg-btn {
+  flex: 1 1 120px;
+  font-weight: 600;
+}
+
+.seg-btn.on,
+.chip.on,
+.btn-primary {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--on-ink);
+}
+
+.btn {
+  border-radius: var(--radius);
+  font-weight: 600;
+  flex: 1 1 140px;
+}
+
+.btn-danger {
+  background: var(--expense-bg);
+  border-color: transparent;
+  color: var(--expense);
+}
+
+.icon-btn {
+  min-width: 44px;
+  padding: 8px 14px;
+  border-radius: var(--radius);
+  font-size: 1.4rem;
+  line-height: 1;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 16px;
+}
+
+.field > span {
+  color: var(--text-2);
+  font-size: 0.875rem;
+}
+
+input[type="text"],
+input[type="date"],
+input[type="number"] {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--fill);
+  color: var(--text);
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+input[type="date"] {
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  input[type="date"] {
+    color-scheme: dark;
+  }
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.error {
+  margin: 0 0 12px;
+  color: var(--expense);
+  font-size: 0.9rem;
+}
+
+.month-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.month-label {
+  flex: 1 1 140px;
+  text-align: center;
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+
+.empty,
+.hint,
+.metric-detail,
+.metric-label {
+  color: var(--text-2);
+}
+
+.empty {
+  margin: 12px 0 0;
+}
+
+.hint {
+  margin: 8px 0 0;
+  font-size: 0.8rem;
+  color: var(--text-3);
+}
+
+.totals {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px 12px;
+  margin-top: 16px;
+}
+
+.metric-value {
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.metric-label {
+  font-size: 0.8rem;
+  margin-top: 2px;
+}
+
+.metric-detail {
+  font-size: 0.75rem;
+  margin-top: 2px;
+}
+
+.income {
+  color: var(--income);
+}
+
+.expense {
+  color: var(--expense);
+}
+
+.bar {
+  margin-bottom: 14px;
+}
+
+.bar-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.9rem;
+  margin-bottom: 6px;
+}
+
+.bar-meta {
+  color: var(--text-2);
+}
+
+.track {
+  position: relative;
+  width: 100%;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--fill);
+  overflow: hidden;
+}
+
+.fill {
+  height: 100%;
+  width: 0;
+  border-radius: 999px;
+  background: var(--ink);
+}
+
+.fill.expense {
+  background: var(--expense);
+  color: inherit;
+}
+
+.fill.good {
+  background: var(--income);
+}
+
+.fill.bad {
+  background: var(--expense);
+}
+
+.goal-mark {
+  position: absolute;
+  left: 10%;
+  top: 0;
+  width: 2px;
+  height: 100%;
+  background: var(--text-2);
+}
+
+.savings-status {
+  margin: 0 0 10px;
+}
+
+.day {
+  margin-top: 18px;
+}
+
+.day:first-child {
+  margin-top: 0;
+}
+
+.day-title {
+  color: var(--text-2);
+  font-size: 0.875rem;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.tx {
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
+}
+
+.tx:first-of-type {
+  border-top: none;
+  padding-top: 0;
+}
+
+.tx-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tx-cat {
+  flex: 1 1 140px;
+}
+
+.tx-amt {
+  flex: 0 0 auto;
+  font-weight: 600;
+}
+
+.tx-note {
+  margin-top: 4px;
+  color: var(--text-2);
+  font-size: 0.9rem;
+}
+
+.confirm {
+  margin-top: 10px;
+  font-size: 0.9rem;
+}
+
+.csv-box {
+  width: 100%;
+  min-height: 160px;
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--fill);
+  color: var(--text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+[hidden] {
+  display: none !important;
+}
