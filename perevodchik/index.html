@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#F6F5F2" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#111111" media="(prefers-color-scheme: dark)" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Переводчик" />
+    <meta name="description" content="Живой перевод разговора и перевод записи. Английский и русский." />
+    <title>Переводчик</title>
+    <link rel="manifest" href="manifest.json" />
+    <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
+    <link rel="apple-touch-icon" href="icons/icon-180.png" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="page">
+      <header class="top">
+        <h1>Переводчик</h1>
+        <p class="lede">
+          Для звонка по громкой связи или разговора рядом. Говорите в микрофон этого телефона.
+        </p>
+      </header>
+
+      <div class="seg" role="tablist" aria-label="Режим">
+        <button type="button" id="mode-live" class="seg-btn on" aria-pressed="true">Живой перевод</button>
+        <button type="button" id="mode-file" class="seg-btn" aria-pressed="false">Перевод записи</button>
+      </div>
+
+      <div id="sr-hint" class="banner banner-warn" hidden>
+        <p>
+          Распознавание речи в этом браузере недоступно. Откройте страницу в Safari или Chrome.
+        </p>
+      </div>
+
+      <section id="live-panel" aria-labelledby="live-heading">
+        <h2 id="live-heading" class="sr-only">Живой перевод</h2>
+        <div class="pair">
+          <button type="button" id="hear-en" class="btn-huge" aria-pressed="false">
+            Они говорят (EN→RU)
+          </button>
+          <button type="button" id="hear-ru" class="btn-huge" aria-pressed="false">
+            Я говорю (RU→EN)
+          </button>
+        </div>
+        <p id="mic-status" class="status" aria-live="polite">Нажмите кнопку и говорите.</p>
+        <p class="hint">
+          Речь распознаёт браузер. Текст фразы уходит в бесплатный переводчик. С экрана «Домой» на
+          iPhone микрофон иногда молчит — тогда откройте эту страницу в Safari.
+        </p>
+
+        <div id="chat" class="chat"></div>
+        <div id="interim" class="bubble interim" hidden>
+          <div class="who">Слышу…</div>
+          <p id="interim-text" class="src"></p>
+        </div>
+
+        <label class="field">
+          <span>Написать по-русски</span>
+          <textarea id="type-ru" rows="3" placeholder="Например: где аптека?"></textarea>
+        </label>
+        <button type="button" id="type-go" class="btn btn-primary">Перевести и сказать</button>
+        <button type="button" id="show-big" class="btn">Показать крупно</button>
+        <p id="live-note" class="hint" hidden></p>
+        <div class="row">
+          <button type="button" id="copy-live" class="btn">Скопировать</button>
+          <button type="button" id="share-live" class="btn">Поделиться</button>
+          <button type="button" id="clear-live" class="btn">Очистить</button>
+        </div>
+      </section>
+
+      <section id="file-panel" hidden aria-labelledby="file-heading">
+        <h2 id="file-heading">Перевод записи</h2>
+        <p>
+          Запись звонка на iPhone (iOS 18.1 и новее) лежит в приложении «Телефон», копия попадает в
+          «Заметки». Откройте заметку, нажмите «Поделиться», сохраните аудио и загрузите файл сюда.
+        </p>
+        <p class="hint">
+          Запись распознаётся на этом телефоне и никуда не отправляется. В переводчик уходит только
+          готовый текст. Обычная модель — десятки мегабайт, точная — несколько сотен и работает
+          медленнее. После первой загрузки браузер хранит её у себя.
+        </p>
+        <input id="file-input" type="file" accept="audio/*,video/*,.m4a,.mp3,.wav,.mp4,.aac,.caf,.webm" hidden />
+        <button type="button" id="pick-file" class="btn btn-primary">Выбрать файл</button>
+        <p id="file-name" class="hint" hidden></p>
+
+        <label class="field">
+          <span>Модель</span>
+          <select id="model-size">
+            <option value="base">Обычная</option>
+            <option value="small">Точнее, но медленнее</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Язык записи</span>
+          <select id="file-lang">
+            <option value="auto">Сам определит</option>
+            <option value="english">Английский</option>
+            <option value="russian">Русский</option>
+          </select>
+        </label>
+        <button type="button" id="run-file" class="btn btn-primary">Распознать и перевести</button>
+        <p id="file-error" class="error" hidden></p>
+        <div id="file-progress" hidden>
+          <div class="track" aria-hidden="true"><div id="file-fill" class="fill"></div></div>
+          <p id="file-status" class="hint"></p>
+        </div>
+        <div id="file-out"></div>
+        <p id="file-note" class="hint" hidden></p>
+        <div id="file-actions" class="row" hidden>
+          <button type="button" id="copy-file" class="btn">Скопировать всё</button>
+          <button type="button" id="share-file" class="btn">Поделиться</button>
+          <button type="button" id="download-file" class="btn">Скачать .txt</button>
+        </div>
+      </section>
+    </div>
+
+    <div id="big" class="big" hidden>
+      <p id="big-text" lang="en"></p>
+      <div class="row big-actions">
+        <button type="button" id="big-speak" class="btn btn-primary">Сказать ещё раз</button>
+        <button type="button" id="big-close" class="btn">Закрыть</button>
+      </div>
+    </div>
+    <script src="app.js" defer></script>
+  </body>
+</html>

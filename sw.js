@@ -18,11 +18,23 @@ self.addEventListener("install", (event) => {
   );
 });
 
+function isTranslatorPath(pathname) {
+  return pathname.includes("/perevodchik/") || pathname.endsWith("/perevodchik");
+}
+
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key))))
+      .then((keys) =>
+        Promise.all(
+          keys
+            .filter(
+              (key) => key !== CACHE && !key.startsWith("perevodchik-") && key !== "transformers-cache"
+            )
+            .map((key) => caches.delete(key))
+        )
+      )
       .then(() => self.clients.claim())
   );
 });
@@ -32,6 +44,7 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  if (isTranslatorPath(url.pathname)) return;
   event.respondWith(
     caches.match(request).then((cached) => {
       const fetching = fetch(request)
