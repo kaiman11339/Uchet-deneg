@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#eb1700">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Калькулятор дэшера">
+<title>Калькулятор дэшера</title>
+<style>
+  :root{--red:#eb1700;--bg:#f4f4f6;--card:#fff;--text:#1c1c1e;--muted:#6b6b70;--border:#e2e2e6;--green:#1f9d4d;--yellow:#c98a00;--bad:#d3261e}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);padding-bottom:40px}
+  header{background:var(--red);color:#fff;padding:18px 16px 14px;padding-top:calc(18px + env(safe-area-inset-top))}
+  header h1{margin:0;font-size:22px}
+  header p{margin:4px 0 0;opacity:.9;font-size:14px}
+  main{max-width:560px;margin:0 auto;padding:12px}
+  .tabs{display:flex;gap:8px;margin-bottom:12px}
+  .tabs button{flex:1;padding:12px 8px;border:1px solid var(--border);background:#fff;border-radius:12px;font-size:15px;font-weight:600;color:var(--muted)}
+  .tabs button.active{background:var(--text);color:#fff;border-color:var(--text)}
+  section.card{background:var(--card);border-radius:16px;padding:16px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+  h2{font-size:17px;margin:0 0 12px}
+  label{display:block;font-size:14px;color:var(--muted);margin-bottom:10px}
+  label span{display:block;margin-bottom:4px}
+  input{width:100%;font-size:18px;padding:11px 12px;border:1px solid var(--border);border-radius:10px;background:#fafafa;-webkit-appearance:none}
+  input:focus{outline:2px solid var(--red);background:#fff}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+  .btn{display:block;width:100%;padding:14px;border:0;border-radius:12px;background:var(--red);color:#fff;font-size:17px;font-weight:600;margin-top:4px}
+  .btn.secondary{background:#eee;color:var(--text)}
+  .btn.small{width:auto;padding:8px 12px;font-size:14px;margin:0}
+  .results{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+  .stat{background:#f7f7f9;border-radius:12px;padding:12px}
+  .stat b{display:block;font-size:22px;margin-top:2px}
+  .stat small{color:var(--muted);font-size:13px}
+  .stat.wide{grid-column:1/-1}
+  .verdict{border-radius:14px;padding:18px;text-align:center;margin-top:14px;color:#fff;transition:background .2s}
+  .verdict .big{font-size:30px;font-weight:700}
+  .verdict .sub{font-size:16px;margin-top:4px}
+  .v-green{background:var(--green)} .v-yellow{background:var(--yellow)} .v-red{background:var(--bad)} .v-none{background:#b5b5bb}
+  .shift{border-top:1px solid var(--border);padding:10px 0;display:flex;justify-content:space-between;gap:8px;align-items:center}
+  .shift:first-child{border-top:0}
+  .shift .info{font-size:14px}
+  .shift .info b{font-size:16px}
+  .shift .del{border:0;background:none;color:var(--bad);font-size:20px;padding:4px 8px}
+  .muted{color:var(--muted);font-size:14px}
+  details summary{cursor:pointer;font-weight:600;font-size:15px}
+  footer{max-width:560px;margin:0 auto;padding:0 16px;color:var(--muted);font-size:12px;text-align:center}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+<header>
+  <h1>Калькулятор дэшера</h1>
+  <p>Считай доход за час и за милю, проверяй заказы</p>
+</header>
+<main>
+  <div class="tabs">
+    <button id="tab-offer" class="active" type="button">Стоит ли брать заказ</button>
+    <button id="tab-shift" type="button">Итоги смены</button>
+  </div>
+
+  <!-- OFFER -->
+  <div id="page-offer">
+    <section class="card">
+      <h2>Проверка заказа</h2>
+      <div class="grid">
+        <label><span>Оплата за заказ, $</span><input id="o-pay" type="number" inputmode="decimal" step="0.01" placeholder="8.50"></label>
+        <label><span>Всего миль</span><input id="o-miles" type="number" inputmode="decimal" step="0.1" placeholder="4.2"></label>
+      </div>
+      <label><span>Примерно минут на заказ (необязательно)</span><input id="o-min" type="number" inputmode="numeric" step="1" placeholder="20"></label>
+      <div id="o-verdict" class="verdict v-none"><div class="big">—</div><div class="sub">Введи оплату и мили</div></div>
+      <div class="results">
+        <div class="stat"><small>$ за милю</small><b id="o-pm">—</b></div>
+        <div class="stat"><small>$ за час (по времени)</small><b id="o-ph">—</b></div>
+      </div>
+    </section>
+    <section class="card">
+      <details>
+        <summary>Настроить границы ($ за милю)</summary>
+        <div class="grid" style="margin-top:12px">
+          <label><span>Жёлтый от, $</span><input id="t-yellow" type="number" inputmode="decimal" step="0.1" value="1"></label>
+          <label><span>Зелёный от, $</span><input id="t-green" type="number" inputmode="decimal" step="0.1" value="2"></label>
+        </div>
+        <p class="muted">Ниже жёлтой границы — красный (лучше не брать). Между — жёлтый (подумать). От зелёной и выше — зелёный (брать).</p>
+      </details>
+    </section>
+  </div>
+
+  <!-- SHIFT -->
+  <div id="page-shift" class="hidden">
+    <section class="card">
+      <h2>Смена</h2>
+      <div class="grid">
+        <label><span>Заработано (без чаевых), $</span><input id="s-earn" type="number" inputmode="decimal" step="0.01" placeholder="180"></label>
+        <label><span>Чаевые, $</span><input id="s-tips" type="number" inputmode="decimal" step="0.01" placeholder="45"></label>
+        <label><span>Часов на смене</span><input id="s-hours" type="number" inputmode="decimal" step="0.25" placeholder="7"></label>
+        <label><span>Миль проехал</span><input id="s-miles" type="number" inputmode="decimal" step="0.1" placeholder="95"></label>
+        <label><span>Бензин, $ за галлон</span><input id="s-gas" type="number" inputmode="decimal" step="0.01" placeholder="4.60"></label>
+        <label><span>Расход, миль на галлон (mpg)</span><input id="s-mpg" type="number" inputmode="decimal" step="0.1" placeholder="30"></label>
+      </div>
+      <div class="results">
+        <div class="stat"><small>Всего заработано</small><b id="r-total">—</b></div>
+        <div class="stat"><small>Бензин стоил</small><b id="r-gas">—</b></div>
+        <div class="stat"><small>$ за час</small><b id="r-ph">—</b></div>
+        <div class="stat"><small>$ за милю</small><b id="r-pm">—</b></div>
+        <div class="stat wide"><small>Чистыми после бензина</small><b id="r-net">—</b></div>
+        <div class="stat"><small>Чистыми $ за час</small><b id="r-nph">—</b></div>
+        <div class="stat"><small>Чистыми $ за милю</small><b id="r-npm">—</b></div>
+      </div>
+      <button class="btn" id="s-save" type="button" style="margin-top:12px">Сохранить смену</button>
+      <p id="s-msg" class="muted" style="text-align:center"></p>
+    </section>
+    <section class="card">
+      <h2>Сохранённые смены</h2>
+      <div id="s-list"><p class="muted">Пока нет сохранённых смен.</p></div>
+      <div class="results" id="s-sum"></div>
+    </section>
+  </div>
+</main>
+<footer>Все данные хранятся только на твоём телефоне. Это помощник для подсчётов, а не финансовая рекомендация.</footer>
+
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var num = function(id){ var v = parseFloat($(id).value.replace(',', '.')); return isFinite(v) ? v : 0; };
+  var money = function(v){ return isFinite(v) ? '$' + v.toFixed(2) : '—'; };
+  var store = {
+    get: function(k, d){ try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch(e){ return d; } },
+    set: function(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
+  };
+
+  // tabs
+  function show(tab){
+    $('page-offer').classList.toggle('hidden', tab !== 'offer');
+    $('page-shift').classList.toggle('hidden', tab !== 'shift');
+    $('tab-offer').classList.toggle('active', tab === 'offer');
+    $('tab-shift').classList.toggle('active', tab === 'shift');
+    store.set('dasher.tab', tab);
+  }
+  $('tab-offer').onclick = function(){ show('offer'); };
+  $('tab-shift').onclick = function(){ show('shift'); };
+  show(store.get('dasher.tab', 'offer'));
+
+  // offer check
+  var th = store.get('dasher.thresholds', {yellow: 1, green: 2});
+  $('t-yellow').value = th.yellow; $('t-green').value = th.green;
+  function calcOffer(){
+    var pay = num('o-pay'), miles = num('o-miles'), mins = num('o-min');
+    var y = num('t-yellow'), g = num('t-green');
+    store.set('dasher.thresholds', {yellow: y, green: g});
+    var box = $('o-verdict');
+    if (pay <= 0 || miles <= 0) {
+      box.className = 'verdict v-none';
+      box.innerHTML = '<div class="big">—</div><div class="sub">Введи оплату и мили</div>';
+      $('o-pm').textContent = '—'; $('o-ph').textContent = '—';
+      return;
+    }
+    var pm = pay / miles;
+    $('o-pm').textContent = money(pm);
+    $('o-ph').textContent = mins > 0 ? money(pay / mins * 60) : '—';
+    var cls, title, sub;
+    if (pm >= g) { cls = 'v-green'; title = 'Брать'; sub = 'Хороший заказ'; }
+    else if (pm >= y) { cls = 'v-yellow'; title = 'Подумать'; sub = 'Средний заказ'; }
+    else { cls = 'v-red'; title = 'Лучше не брать'; sub = 'Мало платят за милю'; }
+    box.className = 'verdict ' + cls;
+    box.innerHTML = '<div class="big">' + title + '</div><div class="sub">' + sub + ': ' + money(pm) + ' за милю</div>';
+  }
+  ['o-pay','o-miles','o-min','t-yellow','t-green'].forEach(function(id){ $(id).addEventListener('input', calcOffer); });
+
+  // shift
+  var fields = ['s-earn','s-tips','s-hours','s-miles','s-gas','s-mpg'];
+  function shiftData(){
+    var earn = num('s-earn'), tips = num('s-tips'), hours = num('s-hours'), miles = num('s-miles'), gas = num('s-gas'), mpg = num('s-mpg');
+    var total = earn + tips;
+    var gasCost = (miles > 0 && mpg > 0) ? miles / mpg * gas : 0;
+    var net = total - gasCost;
+    return {earn: earn, tips: tips, hours: hours, miles: miles, gas: gas, mpg: mpg, total: total, gasCost: gasCost, net: net};
+  }
+  function calcShift(){
+    var d = shiftData();
+    var any = d.total > 0;
+    $('r-total').textContent = any ? money(d.total) : '—';
+    $('r-gas').textContent = d.gasCost > 0 ? money(d.gasCost) : '—';
+    $('r-ph').textContent = any && d.hours > 0 ? money(d.total / d.hours) : '—';
+    $('r-pm').textContent = any && d.miles > 0 ? money(d.total / d.miles) : '—';
+    $('r-net').textContent = any ? money(d.net) : '—';
+    $('r-nph').textContent = any && d.hours > 0 ? money(d.net / d.hours) : '—';
+    $('r-npm').textContent = any && d.miles > 0 ? money(d.net / d.miles) : '—';
+    var saved = {};
+    fields.forEach(function(id){ if (id !== 's-earn' && id !== 's-tips') saved[id] = $(id).value; });
+    // keep gas price and mpg for next time
+    store.set('dasher.defaults', {gas: $('s-gas').value, mpg: $('s-mpg').value});
+  }
+  fields.forEach(function(id){ $(id).addEventListener('input', calcShift); });
+  var defs = store.get('dasher.defaults', null);
+  if (defs) { if (defs.gas) $('s-gas').value = defs.gas; if (defs.mpg) $('s-mpg').value = defs.mpg; }
+
+  function renderList(){
+    var list = store.get('dasher.shifts', []);
+    var el = $('s-list');
+    if (!list.length) { el.innerHTML = '<p class="muted">Пока нет сохранённых смен.</p>'; $('s-sum').innerHTML = ''; return; }
+    el.innerHTML = '';
+    var T = {total:0, net:0, hours:0, miles:0};
+    list.slice().reverse().forEach(function(s){
+      T.total += s.total; T.net += s.net; T.hours += s.hours; T.miles += s.miles;
+      var row = document.createElement('div'); row.className = 'shift';
+      var info = document.createElement('div'); info.className = 'info';
+      var ph = s.hours > 0 ? money(s.total / s.hours) + '/ч' : '';
+      var pm = s.miles > 0 ? money(s.total / s.miles) + '/миля' : '';
+      info.innerHTML = '<b>' + money(s.total) + '</b> · чистыми ' + money(s.net) + '<br><span class="muted">' + s.date + ' · ' + s.hours + ' ч · ' + s.miles + ' миль · ' + ph + ' ' + pm + '</span>';
+      var del = document.createElement('button'); del.className = 'del'; del.type = 'button'; del.textContent = '×'; del.setAttribute('aria-label', 'Удалить');
+      del.onclick = function(){
+        if (!confirm('Удалить эту смену?')) return;
+        var cur = store.get('dasher.shifts', []).filter(function(x){ return x.id !== s.id; });
+        store.set('dasher.shifts', cur); renderList();
+      };
+      row.appendChild(info); row.appendChild(del); el.appendChild(row);
+    });
+    $('s-sum').innerHTML =
+      '<div class="stat"><small>Всего за все смены</small><b>' + money(T.total) + '</b></div>' +
+      '<div class="stat"><small>Чистыми за все смены</small><b>' + money(T.net) + '</b></div>' +
+      '<div class="stat"><small>В среднем $ за час</small><b>' + (T.hours > 0 ? money(T.total / T.hours) : '—') + '</b></div>' +
+      '<div class="stat"><small>В среднем $ за милю</small><b>' + (T.miles > 0 ? money(T.total / T.miles) : '—') + '</b></div>';
+  }
+  $('s-save').onclick = function(){
+    var d = shiftData();
+    if (d.total <= 0) { $('s-msg').textContent = 'Сначала введи, сколько заработал.'; return; }
+    var list = store.get('dasher.shifts', []);
+    d.id = Date.now();
+    d.date = new Date().toLocaleDateString('ru-RU', {day:'numeric', month:'short'});
+    list.push(d);
+    store.set('dasher.shifts', list);
+    $('s-earn').value = ''; $('s-tips').value = ''; $('s-hours').value = ''; $('s-miles').value = '';
+    calcShift(); renderList();
+    $('s-msg').textContent = 'Смена сохранена.';
+    setTimeout(function(){ $('s-msg').textContent = ''; }, 2500);
+  };
+  calcShift(); renderList(); calcOffer();
+})();
+</script>
+</body>
+</html>
