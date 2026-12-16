@@ -172,14 +172,6 @@ textarea {
   flex: 1 1 140px;
 }
 
-a.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  text-decoration: none;
-}
-
 .btn-danger {
   background: var(--expense-bg);
   border-color: transparent;

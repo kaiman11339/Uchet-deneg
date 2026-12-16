@@ -57,10 +57,9 @@
     theme: "auto",
     fontSize: 20,
     view: "original",
-    custom: false,
-    apiBase: "https://api.openai.com/v1",
-    apiKey: "",
-    model: "gpt-4o-mini",
+    engine: "free",
+    geminiKey: "",
+    openrouterKey: "",
   };
 
   async function getSettings() {
@@ -164,6 +163,20 @@
     return (await reqToPromise(store.getAll())) || [];
   }
 
+  async function deleteChapterChunks(bookId, lang, index) {
+    const db = await open();
+    const tx = db.transaction("chunks", "readwrite");
+    const store = tx.objectStore("chunks");
+    const keys = await reqToPromise(store.getAllKeys());
+    (keys || []).forEach((key) => {
+      const parts = String(key).split("|");
+      if (parts.length >= 5 && parts[0] === bookId && parts[1] === lang && parts[3] === String(index)) {
+        store.delete(key);
+      }
+    });
+    await txDone(tx);
+  }
+
   async function deleteBook(bookId) {
     const db = await open();
     const tx = db.transaction(["books", "chapters", "chunks", "jobs"], "readwrite");
@@ -194,6 +207,7 @@
     getJob,
     putJob,
     listJobs,
+    deleteChapterChunks,
     deleteBook,
     DEFAULT_SETTINGS,
   };

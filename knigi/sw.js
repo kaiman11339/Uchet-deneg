@@ -1,4 +1,4 @@
-const CACHE = "knigi-v1";
+const CACHE = "knigi-v2";
 const ASSETS = [
   "./",
   "./index.html",

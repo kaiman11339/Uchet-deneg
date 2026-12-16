@@ -91,6 +91,8 @@
   }
 
   function translateFail(error) {
+    if (error && error.paused) return "";
+    if (error && error.hard) return "Движок не принял запрос. Проверьте ключ в разделе «Ещё». Готовое сохранено.";
     if (error && (error.quota || error.message === "quota")) {
       return "Бесплатный запасной перевод на сегодня закончился. Готовое уже на телефоне — продолжите позже.";
     }
@@ -261,21 +263,29 @@
       '<div class="row"><button type="button" class="btn" data-action="font" data-delta="-2">А−</button><button type="button" class="btn" data-action="font" data-delta="2">А+</button></div>' +
       '<p class="hint" id="font-label"></p></section>' +
       '<section class="card"><h2>Перевод</h2>' +
-      "<p>Бесплатно и без ключа: сначала Google, затем запасной адрес Google, затем MyMemory. Куски короткие, между ними пауза, готовое пишется на телефон. MyMemory — около 500 знаков за раз и примерно 5&nbsp;000 знаков в сутки, целую книгу он не вытянет.</p>" +
-      "<p>Свой ключ необязателен и хранится только здесь. Обычный адрес OpenAI из браузера часто не отвечает — нужен сервер, который разрешает запросы с сайта.</p>" +
-      '<label class="check"><input id="set-custom" type="checkbox"> Свой переводчик</label>' +
-      '<label class="field"><span>Адрес</span><input id="set-base" type="url" inputmode="url" autocomplete="off" placeholder="https://api.openai.com/v1"></label>' +
-      '<label class="field"><span>Ключ</span><input id="set-key" type="password" autocomplete="off"></label>' +
-      '<label class="field"><span>Модель</span><input id="set-model" type="text" autocomplete="off"></label></section>' +
+      '<label class="field"><span>Движок</span><select id="set-engine">' +
+      Knigi.translate.ENGINES.map((item) => '<option value="' + item[0] + '">' + esc(item[1]) + "</option>").join("") +
+      '</select></label>' +
+      '<p id="engine-help" class="hint"></p>' +
+      '<label class="field" id="key-field"><span>Ключ</span><input id="set-key" type="password" autocomplete="off"></label></section>' +
       '<section class="card"><h2>Откуда книги</h2>' +
       "<p>Только свободные источники: Project Gutenberg, Standard Ebooks и публичные книги Open Library / Internet Archive. Свой файл никуда не отправляется, пока вы сами не нажмёте перевод — тогда уходят короткие куски текста.</p></section>";
     $("set-target").value = settings.target;
     $("set-theme").value = settings.theme;
-    $("set-custom").checked = Boolean(settings.custom);
-    $("set-base").value = settings.apiBase || "";
-    $("set-key").value = settings.apiKey || "";
-    $("set-model").value = settings.model || "";
+    $("set-engine").value = Knigi.translate.engineOf(settings);
+    paintEngineFields();
     $("font-label").textContent = "Размер текста: " + settings.fontSize;
+  }
+
+  function paintEngineFields() {
+    const engine = Knigi.translate.engineOf(state.settings);
+    const help = $("engine-help");
+    const field = $("key-field");
+    const input = $("set-key");
+    if (help) help.textContent = Knigi.translate.engineHelp(engine);
+    const needsKey = engine === "gemini" || engine === "openrouter";
+    if (field) field.hidden = !needsKey;
+    if (input && needsKey) input.value = engine === "gemini" ? state.settings.geminiKey || "" : state.settings.openrouterKey || "";
   }
 
   async function renderReader(id) {
@@ -325,12 +335,16 @@
       '<div id="scroller" class="read-scroll"><p class="hint read-meta">' +
       esc([book.author, book.sourceLabel || "Файл", book.note].filter(Boolean).join(" · ")) +
       '</p><article id="chapter"></article><p id="reader-note" class="hint" hidden></p>' +
-      '<div class="row"><button type="button" class="btn btn-primary" data-action="tr-chapter">Перевести главу</button><button type="button" class="btn" data-action="tr-book">Всю книгу</button></div>' +
+      '<p class="hint" id="engine-now"></p>' +
+      '<div class="row"><button type="button" class="btn btn-primary" data-action="tr-chapter">Перевести главу</button><button type="button" class="btn" data-action="re-chapter">Заново</button></div>' +
+      '<div class="row"><button type="button" class="btn" data-action="tr-book">Всю книгу</button></div>' +
       '<div class="row"><button type="button" class="btn" data-action="export-txt">Скачать TXT</button><button type="button" class="btn" data-action="export-epub">Скачать EPUB</button></div>' +
       (book.pageUrl ? '<p class="hint"><a href="' + esc(book.pageUrl) + '" target="_blank" rel="noopener">Страница источника</a></p>' : "") +
       '</div><div id="jobbar"></div><div class="read-nav"><button type="button" class="btn" data-action="prev">Назад</button><button type="button" class="btn" data-action="next">Дальше</button></div></div>';
     const select = $("chapter-select");
     select.value = String(reader.index);
+    const engineNow = $("engine-now");
+    if (engineNow) engineNow.textContent = "Движок: " + Knigi.translate.engineLabel(Knigi.translate.engineOf(state.settings));
     paintChapter(true);
     paintJob();
     const scroller = $("scroller");
@@ -400,6 +414,12 @@
         box.append(p);
       });
     }
+    if (translated && translated.fallback && view !== "original") {
+      const machine = document.createElement("p");
+      machine.className = "hint";
+      machine.textContent = "Это запасной машинный перевод Google. Главу можно перевести заново другой моделью.";
+      box.append(machine);
+    }
     if (translated && translated.partial && view !== "original") {
       const note = document.createElement("p");
       note.className = "hint";
@@ -434,14 +454,16 @@
     }
     bar.hidden = false;
     const pct = job.total ? Math.round((job.done / job.total) * 100) : 0;
+    const who = job.engineLabel ? " · " + job.engineLabel : "";
+    const waiting = job.wait ? " Жду " + job.wait + " с." : "";
     const label =
       job.status === "done"
-        ? "Перевод сохранён"
+        ? "Перевод сохранён" + who
         : job.status === "paused"
-          ? "Пауза. Фрагмент " + job.done + " из " + job.total
+          ? "Пауза. Фрагмент " + job.done + " из " + job.total + who
           : job.status === "error"
             ? job.error || "Перевод остановился"
-            : "Фрагмент " + job.done + " из " + job.total;
+            : "Фрагмент " + job.done + " из " + job.total + who + waiting;
     const action =
       job.status === "running"
         ? '<button type="button" class="btn" data-action="pause">Пауза</button>'
@@ -608,9 +630,23 @@
     };
   }
 
-  async function saveTranslation(chapter, lang, chunkParts, book, max) {
+  function mergeGlossary(book, lang, names) {
+    if (!names || !Object.keys(names).length) return;
+    book.glossaries = book.glossaries || {};
+    const current = Object.assign({}, book.glossaries[lang] || {});
+    Object.keys(names).forEach((key) => {
+      if (!current[key] && names[key]) current[key] = names[key];
+    });
+    book.glossaries[lang] = current;
+  }
+
+  async function saveTranslation(chapter, lang, chunkParts, book, max, meta) {
     chapter.translations = chapter.translations || {};
-    chapter.translations[lang] = packTranslation(chapter, lang, chunkParts, max);
+    const packed = packTranslation(chapter, lang, chunkParts, max);
+    packed.engine = meta && meta.engine;
+    packed.engineLabel = meta && meta.engineLabel;
+    packed.fallback = Boolean(meta && meta.fallback);
+    chapter.translations[lang] = packed;
     await Knigi.db.putChapter(chapter);
     const chapters = state.reader && state.reader.book.id === book.id ? state.reader.chapters : await Knigi.db.chaptersOf(book.id);
     const count = chapters.filter((item) => {
@@ -640,9 +676,18 @@
     }
   }
 
-  async function runJob(bookId, mode, onlyIndex) {
+  async function runJob(bookId, mode, onlyIndex, redo) {
     if (state.running) {
       readerNote("Сначала поставьте текущий перевод на паузу.");
+      return;
+    }
+    const picked = Knigi.translate.engineOf(state.settings);
+    if (picked === "gemini" && !state.settings.geminiKey) {
+      readerNote("Для Gemini вставьте бесплатный ключ в разделе «Ещё».");
+      return;
+    }
+    if (picked === "openrouter" && !state.settings.openrouterKey) {
+      readerNote("Для OpenRouter вставьте бесплатный ключ в разделе «Ещё».");
       return;
     }
     state.running = true;
@@ -651,9 +696,17 @@
     const lang = settings.target;
     const book = (state.reader && state.reader.book.id === bookId && state.reader.book) || (await Knigi.db.getBook(bookId));
     const chapters = state.reader && state.reader.book.id === bookId ? state.reader.chapters : await Knigi.db.chaptersOf(bookId);
-    const max = settings.custom && settings.apiKey ? 2400 : 1600;
+    const max = Knigi.translate.chunkLimit(settings);
     const from = mode === "chapter" ? onlyIndex : 0;
     const to = mode === "chapter" ? onlyIndex : chapters.length - 1;
+    if (redo && mode === "chapter") {
+      await Knigi.db.deleteChapterChunks(bookId, lang, onlyIndex);
+      const chapter = chapters[onlyIndex];
+      if (chapter && chapter.translations) {
+        delete chapter.translations[lang];
+        await Knigi.db.putChapter(chapter);
+      }
+    }
     const plan = [];
     for (let index = from; index <= to; index += 1) {
       const chunks = Knigi.translate.chunkParagraphs(chapters[index].paragraphs || [], max);
@@ -668,13 +721,17 @@
       mode,
       chapterIndex: from,
       error: "",
-      engine: "",
+      engine: picked,
+      engineLabel: Knigi.translate.engineLabel(picked),
+      wait: 0,
     };
     state.job = job;
     await Knigi.db.putJob(job);
     paintJob();
     let source = book.language || "auto";
     const acc = {};
+    let context = "";
+    const meta = { engine: picked, engineLabel: job.engineLabel, fallback: false };
     try {
       if (!book.language) {
         const sample = chapters.slice(0, 2).flatMap((chapter) => chapter.paragraphs || []).join("\n").slice(0, 700);
@@ -691,30 +748,47 @@
           break;
         }
         job.chapterIndex = step.index;
-        const key = bookId + "|" + lang + "|" + step.index + "|" + step.chunk;
+        job.wait = 0;
+        const key = bookId + "|" + lang + "|" + picked + "|" + step.index + "|" + step.chunk;
         const hash = await Knigi.translate.sha(step.parts.join("\n\n"));
-        const cached = await Knigi.db.getChunk(key);
+        const cached = redo ? null : await Knigi.db.getChunk(key);
         let parts;
-        let fresh = false;
-        if (cached && cached.hash === hash && Array.isArray(cached.paragraphs) && cached.paragraphs.length) {
+        if (cached && cached.hash === hash && Array.isArray(cached.paragraphs) && cached.paragraphs.length && !(cached.fallback && picked !== "google")) {
           parts = cached.paragraphs;
+          if (cached.fallback) meta.fallback = true;
         } else {
-          const result = await Knigi.translate.translateText(step.parts.join("\n\n"), source, lang, settings);
+          const glossary = (book.glossaries && book.glossaries[lang]) || {};
+          const result = await Knigi.translate.translateText(step.parts.join("\n\n"), source, lang, settings, {
+            context,
+            glossary,
+            paused: () => state.pause,
+            onWait: (seconds) => {
+              job.wait = seconds;
+              state.job = job;
+              paintJob();
+            },
+          });
           if (result.detected && !book.language) {
             book.language = result.detected;
             source = result.detected;
-            await Knigi.db.putBook(book);
           }
+          mergeGlossary(book, lang, result.names);
           parts = Knigi.translate.splitTranslated(result.text, step.parts.length);
-          await Knigi.db.putChunk({ key, hash, paragraphs: parts });
+          await Knigi.db.putChunk({ key, hash, paragraphs: parts, fallback: Boolean(result.fallback) });
           job.engine = result.engine || job.engine;
-          fresh = true;
+          job.engineLabel = result.engineLabel || job.engineLabel;
+          meta.engine = job.engine;
+          meta.engineLabel = job.engineLabel;
+          if (result.fallback) meta.fallback = true;
+          await Knigi.db.putBook(book);
         }
+        context = parts.join("\n\n").slice(-700);
         if (!acc[step.index]) acc[step.index] = [];
         acc[step.index][step.chunk] = parts;
         job.done += 1;
+        job.wait = 0;
         const chapter = chapters[step.index];
-        await saveTranslation(chapter, lang, acc[step.index], book, max);
+        await saveTranslation(chapter, lang, acc[step.index], book, max, meta);
         if (state.reader && state.reader.book.id === bookId) state.reader.book = book;
         await Knigi.db.putJob(job);
         state.job = job;
@@ -723,19 +797,16 @@
           job.status = "paused";
           break;
         }
-        if (fresh) {
-          await Knigi.translate.sleep(320);
-          if (state.pause) {
-            job.status = "paused";
-            break;
-          }
-        }
       }
       if (job.status === "running" && job.done >= plan.length) job.status = "done";
     } catch (error) {
-      job.status = "error";
-      job.error = translateFail(error);
+      if (error && error.paused) job.status = "paused";
+      else {
+        job.status = "error";
+        job.error = translateFail(error);
+      }
     }
+    job.wait = 0;
     await Knigi.db.putJob(job);
     state.job = job;
     state.running = false;
@@ -762,7 +833,7 @@
       readerNote("Похоже, книга уже на этом языке. Нажмите перевод ещё раз, если он всё равно нужен.");
       return;
     }
-    await runJob(book.id, mode, reader.index);
+    await runJob(book.id, mode, reader.index, false);
   }
 
   async function exportAs(kind) {
@@ -837,6 +908,7 @@
     } else if (action === "prev" || action === "next") {
       await stepChapter(action === "next" ? 1 : -1);
     } else if (action === "tr-chapter") await beginTranslate("chapter");
+    else if (action === "re-chapter") await runJob(state.reader && state.reader.book.id, "chapter", state.reader ? state.reader.index : 0, true);
     else if (action === "tr-book") await beginTranslate("book");
     else if (action === "pause") {
       state.pause = true;
@@ -935,11 +1007,14 @@
     }
     if (target.id === "set-target") state.settings.target = target.value;
     else if (target.id === "set-theme") state.settings.theme = target.value;
-    else if (target.id === "set-custom") state.settings.custom = target.checked;
-    else if (target.id === "set-base") state.settings.apiBase = target.value.trim();
-    else if (target.id === "set-key") state.settings.apiKey = target.value.trim();
-    else if (target.id === "set-model") state.settings.model = target.value.trim();
-    else return;
+    else if (target.id === "set-engine") {
+      state.settings.engine = target.value;
+      paintEngineFields();
+    } else if (target.id === "set-key") {
+      const engine = Knigi.translate.engineOf(state.settings);
+      if (engine === "gemini") state.settings.geminiKey = target.value.trim();
+      else if (engine === "openrouter") state.settings.openrouterKey = target.value.trim();
+    } else return;
     saveSettings();
   }
 
